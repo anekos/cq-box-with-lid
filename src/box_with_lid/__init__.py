@@ -1,3 +1,4 @@
+import sys
 from pathlib import Path
 
 import click
@@ -19,12 +20,16 @@ def main(ctx: click.Context) -> None:
 @main.command(name="build")
 @define_options(Param)
 def command_build(output: Path | None, param: Param, show: bool) -> None:
-    print("Build with:", param)
+    print("Build with:", param, file=sys.stderr)
 
     result = build(param)
 
     dist = Path("dist")
     dist.mkdir(exist_ok=True)
-    result.export(str(output if output else dist / param.filename))
+
+    _output = output if output else dist / param.filename
+    print(_output.absolute())
+
+    result.export(str(_output))
     if show:
         vis.show(result)
