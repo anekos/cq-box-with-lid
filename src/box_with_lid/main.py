@@ -6,9 +6,13 @@ from pydantic import BaseModel, Field
 
 
 class Param(BaseModel):
-    width: int = Field(100, description="箱の外寸 Y [mm]")
-    height: int = Field(100, description="箱の外寸 Z [mm] (蓋は含まない)")
-    depth: int = Field(100, description="箱の外寸 X [mm]")
+    size: Literal["outer", "inner"] = Field(
+        "outer",
+        description="width/height/depth の基準。inner は蓋を閉じた状態で収まる内寸",
+    )
+    width: int = Field(100, description="箱の Y [mm]")
+    height: int = Field(100, description="箱の Z [mm] (蓋は含まない)")
+    depth: int = Field(100, description="箱の X [mm]")
     thickness: float = Field(2.0, description="壁・底・天板の肉厚 [mm]")
     lip_height: float = Field(6.0, description="蓋の内リブ (差し込み部) の高さ [mm]")
     clearance: float = Field(
@@ -31,16 +35,39 @@ class Param(BaseModel):
     spacing: float = Field(10.0, description="出力時に箱と蓋を並べる間隔 [mm]")
 
     @property
+    def outer_x(self) -> float:
+        """箱の外寸 X。内寸指定なら左右の壁の分を足す。"""
+        return self.depth + 2 * self.thickness if self.size == "inner" else self.depth
+
+    @property
+    def outer_y(self) -> float:
+        return self.width + 2 * self.thickness if self.size == "inner" else self.width
+
+    @property
+    def outer_z(self) -> float:
+        """箱の外寸 Z。
+
+        内寸指定のときは底の 1 枚に加えて蓋のリブが入り込む分も足すので、
+        指定した高さの物が蓋を閉じた状態でそのまま収まる。
+        """
+        if self.size == "inner":
+            return self.height + self.thickness + self.lip_height
+        return self.height
+
+    @property
     def filename(self) -> str:
-        return f"v{ver()}-{self.width}w{self.height}h{self.depth}d{self.thickness}t.stl"
+        return (
+            f"v{ver()}-{self.width}w{self.height}h{self.depth}d"
+            f"{self.thickness}t-{self.size}.stl"
+        )
 
 
 def build_box(param: Param) -> cq.Workplane:
-    """上面が開いた箱。外寸は depth x width x height、Z=0 の上に置く。"""
+    """上面が開いた箱。Z=0 の上に置く。"""
     result = cq.Workplane("XY").box(
-        length=param.depth,
-        width=param.width,
-        height=param.height,
+        length=param.outer_x,
+        width=param.outer_y,
+        height=param.outer_z,
         centered=(True, True, False),
     )
 
@@ -116,7 +143,7 @@ def _tab(param: Param) -> cq.Workplane | None:
     thickness = (
         param.tab_thickness if param.tab_thickness is not None else param.thickness
     )
-    width = min(param.tab_width, float(param.width))
+    width = min(param.tab_width, param.outer_y)
     overlap = param.thickness  # 天板に食い込ませて確実に一体化させる
 
     tab = cq.Workplane("XY").box(
@@ -125,7 +152,7 @@ def _tab(param: Param) -> cq.Workplane | None:
         height=thickness,
         centered=(False, True, False),
     )
-    tab = tab.translate((param.depth / 2 - overlap, 0, 0))
+    tab = tab.translate((param.outer_x / 2 - overlap, 0, 0))
 
     # 張り出し側の角を丸める
     r = min(param.tab_extend / 2, width / 3)
@@ -141,16 +168,16 @@ def build_lid(param: Param) -> cq.Workplane:
 
     # 天板: 箱の外形と面一
     plate = cq.Workplane("XY").box(
-        length=param.depth,
-        width=param.width,
+        length=param.outer_x,
+        width=param.outer_y,
         height=t,
         centered=(True, True, False),
     )
     plate = plate.edges("|Z").fillet(t / 2)
 
     # 内リブ: 箱の内寸から clearance だけ小さい枠 (ここは壁に当たらない)
-    lip_x = param.depth - 2 * t - 2 * param.clearance
-    lip_y = param.width - 2 * t - 2 * param.clearance
+    lip_x = param.outer_x - 2 * t - 2 * param.clearance
+    lip_y = param.outer_y - 2 * t - 2 * param.clearance
     lip = (
         cq.Workplane("XY")
         .workplane(offset=t)
