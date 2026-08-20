@@ -187,5 +187,10 @@ def build_lid(param: Param) -> cq.Workplane:
 
 def build(param: Param) -> cq.Workplane:
     box = build_box(param)
-    lid = build_lid(param).translate((param.depth + param.spacing, 0, 0))
-    return box.add(lid)
+    lid = build_lid(param)
+
+    # タブの張り出しを含めて spacing だけ離して並べる
+    box_bb = cast(cq.Shape, box.val()).BoundingBox()
+    lid_bb = cast(cq.Shape, lid.val()).BoundingBox()
+    dx = box_bb.xmax + param.spacing - lid_bb.xmin
+    return box.add(lid.translate((dx, 0, 0)))
