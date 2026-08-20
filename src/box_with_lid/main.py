@@ -22,6 +22,12 @@ class Param(BaseModel):
         0.15, description="突起が箱の内壁に食い込む量 (片側) [mm]。緩ければ増やす"
     )
     bumps_per_side: int = Field(2, description="1 辺あたりの突起の数")
+    tab: bool = Field(False, description="蓋の外側に指かけタブを付ける")
+    tab_width: float = Field(20.0, description="タブの幅 (辺に沿う方向) [mm]")
+    tab_extend: float = Field(8.0, description="タブが蓋の外形から張り出す量 [mm]")
+    tab_thickness: float | None = Field(
+        None, description="タブの厚み [mm] (既定は天板と同じ thickness)"
+    )
     spacing: float = Field(10.0, description="出力時に箱と蓋を並べる間隔 [mm]")
 
     @property
@@ -102,6 +108,33 @@ def _bumps(
     return cq.Workplane("XY").newObject([cq.Compound.makeCompound(shapes)])
 
 
+def _tab(param: Param) -> cq.Workplane | None:
+    """蓋の外側に張り出す指かけタブ。天板と面一で、底面 (Z=0) に接地する。"""
+    if not param.tab or param.tab_extend <= 0 or param.tab_width <= 0:
+        return None
+
+    thickness = (
+        param.tab_thickness if param.tab_thickness is not None else param.thickness
+    )
+    width = min(param.tab_width, float(param.width))
+    overlap = param.thickness  # 天板に食い込ませて確実に一体化させる
+
+    tab = cq.Workplane("XY").box(
+        length=param.tab_extend + overlap,
+        width=width,
+        height=thickness,
+        centered=(False, True, False),
+    )
+    tab = tab.translate((param.depth / 2 - overlap, 0, 0))
+
+    # 張り出し側の角を丸める
+    r = min(param.tab_extend / 2, width / 3)
+    if r > 0.1:
+        tab = tab.edges("|Z and >X").fillet(r)
+
+    return tab
+
+
 def build_lid(param: Param) -> cq.Workplane:
     """天板 + 箱の内側に差し込むリブを持つ蓋。リブが上を向いた印刷姿勢。"""
     t = param.thickness
@@ -139,6 +172,10 @@ def build_lid(param: Param) -> cq.Workplane:
     )
 
     result = plate.union(lip)
+
+    tab = _tab(param)
+    if tab is not None:
+        result = result.union(tab)
 
     # 突起は最後に足す (clean=True だと球と壁面の接する部分が壊れるため抑止)
     bumps = _bumps(param, lip_x, lip_y, t, t + param.lip_height, corner_r)

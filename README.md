@@ -7,6 +7,8 @@
 - はめあい: リブ本体は `clearance` 分だけ内壁から浮かせ、**突起 (既定は縦リブ) だけを当てる**。
   全周で接触させるとプリンタの寸法誤差がそのまま効いて硬くなりすぎるため、
   接触を数点に絞って `bump_interference` (片側の食い込み量) で締め代を調整する。
+- 指かけタブ (オプション): `--tab true` で蓋の外側 (X+ 側) に張り出す板を 1 つ付ける。
+  既定は無効。天板と面一 (印刷時は底面 Z=0 に接地) なのでサポート不要。
 - 出力は 1 ファイルに箱と蓋を `spacing` [mm] 離して並べた印刷姿勢 (どちらもサポート不要)。
 
 ## 使い方
@@ -15,6 +17,7 @@
 make setup                                  # uv sync + pre-commit install
 uv run box-with-lid build                   # dist/ に STL を出力
 uv run box-with-lid build --depth 60 --width 40 --height 30
+uv run box-with-lid build --tab true        # 指かけタブ付き
 uv run box-with-lid build --show            # ビューアで確認
 uv run box-with-lid build out.stl           # 出力先を指定 (位置引数)
 ```
@@ -31,4 +34,8 @@ uv run box-with-lid build out.stl           # 出力先を指定 (位置引数)
 | `--bump-size` | 1.5 | 突起の半径 |
 | `--bump-interference` | 0.15 | 突起が内壁に食い込む量 (片側)。**硬ければ減らす / 緩ければ増やす** |
 | `--bumps-per-side` | 2 | 1 辺あたりの突起の数 (4 辺すべてに付く) |
+| `--tab` | `false` | 指かけタブを X+ 側に 1 つ付ける (`--tab true`) |
+| `--tab-width` | 20.0 | タブの幅 (辺に沿う方向)。辺の長さに収まるようクランプされる |
+| `--tab-extend` | 8.0 | タブの張り出し量。角は自動で丸める |
+| `--tab-thickness` | (`thickness`) | タブの厚み。厚くすると箱の壁側に伸びてつまみやすくなる |
 | `--spacing` | 10.0 | 出力時に箱と蓋を並べる間隔 |
