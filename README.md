@@ -12,7 +12,8 @@
   接触を数点に絞って `bump_interference` (片側の食い込み量) で締め代を調整する。
 - 指かけタブ (オプション): `--tab true` で蓋の外側 (X+ 側) に張り出す板を 1 つ付ける。
   既定は無効。天板と面一 (印刷時は底面 Z=0 に接地) なのでサポート不要。
-- 出力は 1 ファイルに箱と蓋を `spacing` [mm] 離して並べた印刷姿勢 (どちらもサポート不要)。
+- 出力は既定で 1 ファイルに箱と蓋を `spacing` [mm] 離して並べた印刷姿勢 (どちらもサポート不要)。
+  `--part box` / `--part lid` で片方だけを原点に置いて出力できる (ファイル名にも部品名が付く)。
 
 ## 使い方
 
@@ -22,6 +23,7 @@ uv run box-with-lid build                   # dist/ に STL を出力
 uv run box-with-lid build --depth 60 --width 40 --height 30
 uv run box-with-lid build --size inner --depth 60 --width 40 --height 30  # 内寸で指定
 uv run box-with-lid build --tab true        # 指かけタブ付き
+uv run box-with-lid build --part lid        # 蓋だけ (--part box なら箱だけ)
 uv run box-with-lid build --show            # ビューアで確認
 uv run box-with-lid build out.stl           # 出力先を指定 (位置引数)
 ```
@@ -43,4 +45,5 @@ uv run box-with-lid build out.stl           # 出力先を指定 (位置引数)
 | `--tab-width` | 20.0 | タブの幅 (辺に沿う方向)。辺の長さに収まるようクランプされる |
 | `--tab-extend` | 8.0 | タブの張り出し量。角は自動で丸める |
 | `--tab-thickness` | (`thickness`) | タブの厚み。厚くすると箱の壁側に伸びてつまみやすくなる |
-| `--spacing` | 10.0 | 出力時に箱と蓋を並べる間隔 |
+| `--part` | `both` | 出力する部品。`both` / `box` (箱だけ) / `lid` (蓋だけ) |
+| `--spacing` | 10.0 | 両方出力するときに箱と蓋を並べる間隔 |

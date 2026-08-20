@@ -32,7 +32,12 @@ class Param(BaseModel):
     tab_thickness: float | None = Field(
         None, description="タブの厚み [mm] (既定は天板と同じ thickness)"
     )
-    spacing: float = Field(10.0, description="出力時に箱と蓋を並べる間隔 [mm]")
+    part: Literal["both", "box", "lid"] = Field(
+        "both", description="出力する部品 (両方 / 箱だけ / 蓋だけ)"
+    )
+    spacing: float = Field(
+        10.0, description="両方出力するときに箱と蓋を並べる間隔 [mm]"
+    )
 
     @property
     def outer_x(self) -> float:
@@ -56,9 +61,10 @@ class Param(BaseModel):
 
     @property
     def filename(self) -> str:
+        part = "" if self.part == "both" else f"-{self.part}"
         return (
             f"v{ver()}-{self.width}w{self.height}h{self.depth}d"
-            f"{self.thickness}t-{self.size}.stl"
+            f"{self.thickness}t-{self.size}{part}.stl"
         )
 
 
@@ -213,6 +219,11 @@ def build_lid(param: Param) -> cq.Workplane:
 
 
 def build(param: Param) -> cq.Workplane:
+    if param.part == "box":
+        return build_box(param)
+    if param.part == "lid":
+        return build_lid(param)
+
     box = build_box(param)
     lid = build_lid(param)
 
