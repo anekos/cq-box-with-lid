@@ -1,11 +1,12 @@
 from typing import Literal, cast
 
 import cadquery as cq
+from click_cadquery import BuildParam
 from click_cadquery.git import version_number as ver
-from pydantic import BaseModel, Field
+from pydantic import Field
 
 
-class Param(BaseModel):
+class Param(BuildParam):
     size: Literal["outer", "inner"] = Field(
         "outer",
         description="width/height/depth の基準。inner は蓋を閉じた状態で収まる内寸",
