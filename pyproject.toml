@@ -14,7 +14,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project.scripts]
-box-with-lid = "box_with_lid:main"
+app = "box_with_lid:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/box_with_lid"]
